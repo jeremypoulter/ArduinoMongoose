@@ -185,8 +185,9 @@ void MongooseHttpServerRequest::sendBody()
   }
 }
 
-// Mongoose latches c->is_resp while a response is being generated and will not
-// dispatch the next request until it is cleared (see http_cb). Clearing it here
+// Mongoose 7.24 latches c->pfn_data (c->is_resp was removed upstream) while a
+// response is being generated and will not dispatch the next request until it
+// is cleared (see http_cb). Clearing it here
 // hands the connection back: in keep-alive mode Mongoose keeps it open for the
 // next request, otherwise we drain it and close as before.
 void MongooseHttpServerRequest::completeRequest()
@@ -196,7 +197,7 @@ void MongooseHttpServerRequest::completeRequest()
 
   mg_connection *nc = getConnection();
   if(nc) {
-    nc->is_resp = 0;
+    nc->pfn_data = NULL;
     if(!_keepAlive) {
       nc->is_draining = 1;
     }

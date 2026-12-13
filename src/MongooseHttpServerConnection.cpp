@@ -27,6 +27,12 @@ void MongooseHttpServerConnection::handleEvent(mg_connection *nc, int ev, void *
       DBUGF("MG_EV_HTTP_MSG");
       struct mg_http_message *hm = (struct mg_http_message *) p;
       handleMessage(nc, hm);
+      // The WebSocket upgrade happens at HTTP_HDRS; http_cb then latches
+      // pfn_data for this same message, but mg_ws_cb reads pfn_data as a
+      // frame offset, so release it again.
+      if(nc->is_websocket) {
+        nc->pfn_data = NULL;
+      }
       break;
     }
 
