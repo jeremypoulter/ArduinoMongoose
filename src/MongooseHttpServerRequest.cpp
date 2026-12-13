@@ -185,10 +185,21 @@ void MongooseHttpServerRequest::sendBody()
   }
 }
 
-// Mongoose latches c->is_resp while a response is being generated and will not
-// dispatch the next request until it is cleared (see http_cb). Clearing it here
-// hands the connection back: in keep-alive mode Mongoose keeps it open for the
-// next request, otherwise we drain it and close as before.
+// Mongoose latches a "response in progress" marker while a response is being
+// generated and will not dispatch the next request until it is cleared (see
+// http_cb). Clearing it hands the connection back: in keep-alive mode Mongoose
+// keeps it open for the next request, otherwise we drain it and close as before.
+// Up to 7.23 the marker is the c->is_resp bit; 7.24 replaced it with
+// c->pfn_data == NULL. Pick whichever the vendored Mongoose has.
+template <class C>
+static auto clearResponseInProgress(C *c, int) -> decltype(c->is_resp = 0, void()) {
+  c->is_resp = 0;
+}
+template <class C>
+static void clearResponseInProgress(C *c, long) {
+  c->pfn_data = NULL;
+}
+
 void MongooseHttpServerRequest::completeRequest()
 {
   _completed = true;
@@ -196,7 +207,7 @@ void MongooseHttpServerRequest::completeRequest()
 
   mg_connection *nc = getConnection();
   if(nc) {
-    nc->is_resp = 0;
+    clearResponseInProgress(nc, 0);
     if(!_keepAlive) {
       nc->is_draining = 1;
     }
