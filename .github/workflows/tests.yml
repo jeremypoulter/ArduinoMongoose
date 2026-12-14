@@ -118,7 +118,7 @@ jobs:
 
       - name: Comment native coverage on pull request
         if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('code-coverage-results.md') != ''
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: native-coverage-report
           path: code-coverage-results.md
