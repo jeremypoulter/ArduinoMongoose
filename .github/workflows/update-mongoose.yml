@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   update-mongoose:
+    # Scheduled runs on forks would open PRs/issues nobody asked for
+    if: github.event_name == 'workflow_dispatch' || github.repository == 'jeremypoulter/ArduinoMongoose'
     runs-on: ubuntu-latest
 
     steps:
