@@ -16558,7 +16558,10 @@ bool mg_open_listener(struct mg_connection *c, const char *url) {
       // won't work! (setsockopt will return EINVAL)
       MG_ERROR(("setsockopt(SO_REUSEADDR): %d", MG_SOCK_ERR(rc)));
 #endif
-#if defined(SO_REUSEPORT)
+#if defined(SO_REUSEPORT) && !defined(LWIP_SOCKET)
+      // Not on lwIP: it defines SO_REUSEPORT but doesn't implement it, so
+      // setsockopt() fails with ENOPROTOOPT and the listener is refused.
+      // lwIP's SO_REUSEADDR (with SO_REUSE) already shares UDP ports.
       // UDP only: lets several sockets share the exact same address:port,
       // e.g. our mDNS listener and the platform's own mDNS responder (such
       // as macOS's mDNSResponder/Bonjour, which otherwise refuses our bind
